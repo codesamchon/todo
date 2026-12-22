@@ -495,44 +495,7 @@
     renderAll();
     showToast('완료 항목이 일괄 삭제되었습니다.');
   });
-
-  document.getElementById('exportJsonBtn').addEventListener('click', () => {
-    const payload = JSON.stringify(tasks, null, 2);
-    const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const dateStr = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `todo-matrix-${dateStr}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('JSON 파일을 내보냈습니다.');
-  });
-
-  const importFileInput = document.getElementById('importFileInput');
-  document.getElementById('importJsonBtn').addEventListener('click', () => importFileInput.click());
-  importFileInput.addEventListener('change', (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result || '[]'));
-        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.tasks) ? parsed.tasks : null);
-        if (!arr) throw new Error('Invalid JSON structure');
-        tasks = arr.map(sanitizeTask).filter(Boolean);
-        saveTasks();
-        renderAll();
-        showToast(`${tasks.length}개 항목을 불러왔습니다.`);
-      } catch {
-        showToast('유효한 To-Do JSON 파일이 아닙니다.');
-      } finally {
-        importFileInput.value = '';
-      }
-    };
-    reader.readAsText(file);
-  });
-
+ 
   loadState();
   setupDropZones();
   renderAll();

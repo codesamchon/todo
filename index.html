@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>아이젠하워 매트릭스 &amp; 상태 보드 To-Do</title>
   <link rel="stylesheet" href="./styles.css?v=3" />
-  <script defer src="./app.js?v=3"></script>
-  <script defer src="./sync.js?v=3"></script>
+  <script defer src="./app.js?v=4"></script>
+  <script defer src="./sync.js?v=4"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -19,9 +19,6 @@
       <div class="toolbar">
         <button type="button" id="toggleDoneBtn">완료 항목 숨기기</button>
         <button type="button" id="bulkDeleteDoneBtn" class="btn-danger-outline">완료 항목 일괄 삭제</button>
-        <button type="button" id="exportJsonBtn">JSON 내보내기</button>
-        <button type="button" id="importJsonBtn">JSON 불러오기</button>
-        <input type="file" id="importFileInput" accept=".json,application/json" hidden />
         <button type="button" id="refreshCloudBtn">🔄 동기화</button>
         <button type="button" id="openGasCfgBtn">☁️ 시트·캘린더 연동</button>
         <span id="gasSyncBadge" class="sync-pill">연동 꺼짐</span>
