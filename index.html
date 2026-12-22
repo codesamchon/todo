@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>아이젠하워 매트릭스 &amp; 상태 보드 To-Do</title>
+  <link rel="stylesheet" href="./styles.css?v=3" />
+  <script defer src="./app.js?v=3"></script>
+  <script defer src="./sync.js?v=3"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand-title">
+        <h1>Eisenhower Matrix &amp; Status Board</h1>
+        <p>우선순위 4분면 · 진행 상태별 보드 · 구글 시트 DB &amp; 보조 캘린더 동기화 (PC·모바일)</p>
+      </div>
+      <div class="toolbar">
+        <button type="button" id="toggleDoneBtn">완료 항목 숨기기</button>
+        <button type="button" id="bulkDeleteDoneBtn" class="btn-danger-outline">완료 항목 일괄 삭제</button>
+        <button type="button" id="exportJsonBtn">JSON 내보내기</button>
+        <button type="button" id="importJsonBtn">JSON 불러오기</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+        <button type="button" id="refreshCloudBtn">🔄 동기화</button>
+        <button type="button" id="openGasCfgBtn">☁️ 시트·캘린더 연동</button>
+        <span id="gasSyncBadge" class="sync-pill">연동 꺼짐</span>
+      </div>
+    </header>
+
+    <!-- Add Task Form -->
+    <form id="addTaskForm" class="add-form">
+      <input
+        type="text"
+        id="taskTitleInput"
+        class="title-input"
+        placeholder="할 일을 입력하세요 (최대 120자)"
+        maxlength="120"
+        required
+      />
+      <div class="field-wrap">
+        <span class="field-label">4분면</span>
+        <select id="taskPairInput" aria-label="우선순위 페어">
+          <option value="true|true">급함 · 중요</option>
+          <option value="false|true">안급함 · 중요</option>
+          <option value="true|false">급함 · 안중요</option>
+          <option value="false|false">안급함 · 안중요</option>
+        </select>
+      </div>
+      <div class="field-wrap">
+        <span class="field-label">상태</span>
+        <select id="taskStatusInput" aria-label="초기 상태">
+          <option value="to do" selected>To Do</option>
+          <option value="doing">Doing</option>
+          <option value="done">Done</option>
+          <option value="on hold">On Hold</option>
+        </select>
+      </div>
+      <div class="field-wrap">
+        <span class="field-label">데드라인</span>
+        <input type="date" id="taskDeadlineInput" aria-label="데드라인(선택)" />
+      </div>
+      <button type="submit" class="btn-primary submit-btn">+ 추가</button>
+    </form>
+
+    <!-- Upper Section: 4-Quadrant Eisenhower Matrix -->
+    <div class="section-head">
+      <h2>우선순위 4분면 매트릭스</h2>
+      <span>PC 드래그 · 모바일 핸들(⠿) 터치 드래그 · 원탭 드롭다운으로 이동하며 데드라인 임박 순 자동 정렬됩니다</span>
+    </div>
+
+    <section class="matrix-grid" id="matrixGrid">
+      <div class="drop-zone" data-zone-type="quadrant" data-urgent="true" data-important="true">
+        <div class="zone-header">
+          <div class="zone-title-group">
+            <span class="zone-title">Q1. 급함 · 중요</span>
+            <span class="zone-sub">즉시 실행</span>
+          </div>
+          <span class="count-badge" data-count-for="q1">0</span>
+        </div>
+        <div class="card-list" id="list-q1"></div>
+      </div>
+
+      <div class="drop-zone" data-zone-type="quadrant" data-urgent="false" data-important="true">
+        <div class="zone-header">
+          <div class="zone-title-group">
+            <span class="zone-title">Q2. 안급함 · 중요</span>
+            <span class="zone-sub">계획 및 집중</span>
+          </div>
+          <span class="count-badge" data-count-for="q2">0</span>
+        </div>
+        <div class="card-list" id="list-q2"></div>
+      </div>
+
+      <div class="drop-zone" data-zone-type="quadrant" data-urgent="true" data-important="false">
+        <div class="zone-header">
+          <div class="zone-title-group">
+            <span class="zone-title">Q3. 급함 · 안중요</span>
+            <span class="zone-sub">빠른 처리 / 위임</span>
+          </div>
+          <span class="count-badge" data-count-for="q3">0</span>
+        </div>
+        <div class="card-list" id="list-q3"></div>
+      </div>
+
+      <div class="drop-zone" data-zone-type="quadrant" data-urgent="false" data-important="false">
+        <div class="zone-header">
+          <div class="zone-title-group">
+            <span class="zone-title">Q4. 안급함 · 안중요</span>
+            <span class="zone-sub">최소화 / 여유 시 처리</span>
+          </div>
+          <span class="count-badge" data-count-for="q4">0</span>
+        </div>
+        <div class="card-list" id="list-q4"></div>
+      </div>
+    </section>
+
+    <!-- Lower Section: Status Board -->
+    <div class="section-head status-section-head">
+      <h2>진행 상태별 보드</h2>
+      <span>컬럼 간 드래그 앤 드롭 또는 카드 내 상태 변경 시 상단 4분면과 즉시 동기화됩니다</span>
+    </div>
+
+    <section class="status-grid" id="statusGrid">
+      <div class="drop-zone" data-zone-type="status" data-status="to do">
+        <div class="zone-header">
+          <span class="zone-title">To Do</span>
+          <span class="count-badge" data-count-for="to do">0</span>
+        </div>
+        <div class="card-list" id="list-todo"></div>
+      </div>
+
+      <div class="drop-zone" data-zone-type="status" data-status="doing">
+        <div class="zone-header">
+          <span class="zone-title">Doing</span>
+          <span class="count-badge" data-count-for="doing">0</span>
+        </div>
+        <div class="card-list" id="list-doing"></div>
+      </div>
+
+      <div class="drop-zone" data-zone-type="status" data-status="done">
+        <div class="zone-header">
+          <span class="zone-title">Done</span>
+          <span class="count-badge" data-count-for="done">0</span>
+        </div>
+        <div class="card-list" id="list-done"></div>
+      </div>
+
+      <div class="drop-zone" data-zone-type="status" data-status="on hold">
+        <div class="zone-header">
+          <span class="zone-title">On Hold</span>
+          <span class="count-badge" data-count-for="on hold">0</span>
+        </div>
+        <div class="card-list" id="list-onhold"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Edit Task Modal -->
+  <dialog id="editModal">
+    <form id="editTaskForm" class="modal-form">
+      <div class="modal-title">할 일 수정</div>
+      <input type="hidden" id="editTaskId" />
+      <label class="modal-field">
+        제목
+        <input type="text" id="editTitleInput" maxlength="120" required />
+      </label>
+      <label class="modal-field">
+        우선순위 페어 (4분면)
+        <select id="editPairInput">
+          <option value="true|true">급함 · 중요</option>
+          <option value="false|true">안급함 · 중요</option>
+          <option value="true|false">급함 · 안중요</option>
+          <option value="false|false">안급함 · 안중요</option>
+        </select>
+      </label>
+      <label class="modal-field">
+        상태
+        <select id="editStatusInput">
+          <option value="to do">To Do</option>
+          <option value="doing">Doing</option>
+          <option value="done">Done</option>
+          <option value="on hold">On Hold</option>
+        </select>
+      </label>
+      <label class="modal-field">
+        데드라인 (선택)
+        <div class="deadline-row">
+          <input type="date" id="editDeadlineInput" />
+          <button type="button" id="clearDeadlineBtn">기한 지우기</button>
+        </div>
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="cancelEditBtn">취소</button>
+        <button type="submit" class="btn-primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Bulk Delete Done Confirmation Modal -->
+  <dialog id="confirmDeleteModal">
+    <div class="modal-form">
+      <div class="modal-title">완료 항목 일괄 삭제</div>
+      <p class="modal-desc" id="confirmDeleteDesc">완료(Done) 상태인 모든 항목을 삭제하시겠습니까? 연동된 시트 DB 및 구글 캘린더 일정도 함께 제거됩니다.</p>
+      <div class="modal-actions">
+        <button type="button" id="cancelBulkDeleteBtn">취소</button>
+        <button type="button" id="confirmBulkDeleteBtn" class="btn-danger-outline">일괄 삭제</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- GAS Sheet DB & Calendar Integration Modal -->
+  <dialog id="gasConfigModal">
+    <form id="gasCfgForm" class="modal-form">
+      <div class="modal-title">구글 시트 DB &amp; 캘린더 연동 (GAS)</div>
+      <p class="modal-desc">
+        PC·모바일 각각 최초 1회 웹 앱 URL(<code>.../exec</code>)과 <code>SECRET_TOKEN</code>을 입력하세요.<br />
+        <code>SHEET_ID</code>와 <code>CALENDAR_ID</code>는 GAS의 Script Properties에만 보관됩니다.
+      </p>
+      <label class="modal-field">
+        웹 앱 URL (.../exec)
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      </label>
+      <label class="modal-field">
+        보안 토큰 (Script Properties의 SECRET_TOKEN)
+        <input type="password" id="gasTokenInput" placeholder="설정한 보안 토큰 입력" />
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="gasClearBtn" class="btn-danger-outline">연동 해제</button>
+        <button type="button" id="gasCancelBtn">닫기</button>
+        <button type="submit" class="btn-primary">저장 및 동기화</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toastBox" class="toast-box"></div>
+</body>
+</html>
