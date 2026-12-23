@@ -1,6 +1,9 @@
 (() => {
+ // sync.js - 상단 상수 선언부 교체
   const TASK_STORAGE_KEY = 'eisenhower_todo_tasks_v1';
   const CFG_KEY = 'todo_gas_sync_cfg';
+  const BRIEF_CACHE_KEY = 'todo_daily_briefing_v1';
+  const BRIEF_COLLAPSE_KEY = 'todo_briefing_collapsed_v1';
   const rawSetItem = localStorage.setItem.bind(localStorage);
 
   let editVersion = 0;
@@ -20,6 +23,94 @@
     badgeEl.textContent = text;
     badgeEl.className = 'sync-pill' + (state ? ` ${state}` : '');
   }
+
+// sync.js - setBadge 함수 바로 아래에 추가
+  function renderBriefing(data) {
+    if (!data || typeof data !== 'object') return;
+    const timeEl = document.getElementById('briefingTime');
+    const stripEl = document.getElementById('marketStrip');
+    const usEl = document.getElementById('usNewsList');
+    const krEl = document.getElementById('krNewsList');
+    if (!stripEl || !usEl || !krEl) return;
+
+    if (timeEl && data.updatedAt) timeEl.textContent = `${data.updatedAt} 기준`;
+
+    if (Array.isArray(data.markets) && data.markets.length > 0) {
+      stripEl.innerHTML = '';
+      data.markets.forEach((m) => {
+        const chip = document.createElement('span');
+        chip.className = 'market-chip';
+        const dir = Number(m.changePct) > 0 ? 'up' : Number(m.changePct) < 0 ? 'down' : '';
+        const arrow = Number(m.changePct) > 0 ? '▲' : Number(m.changePct) < 0 ? '▼' : '';
+        const pctStr = m.changeText || (m.changePct !== undefined ? `${arrow} ${Math.abs(Number(m.changePct)).toFixed(2)}%` : '-');
+        chip.innerHTML = `<span class="m-name"></span><span class="m-val"></span><span class="m-chg ${dir}"></span>`;
+        chip.children[0].textContent = m.label || '';
+        chip.children[1].textContent = m.priceText || '-';
+        chip.children[2].textContent = pctStr;
+        stripEl.appendChild(chip);
+      });
+    }
+
+    const fillList = (ul, arr, fallback) => {
+      ul.innerHTML = '';
+      const items = Array.isArray(arr) && arr.length ? arr : [fallback];
+      items.slice(0, 3).forEach((line) => {
+        const li = document.createElement('li');
+        li.textContent = String(line || '').trim();
+        ul.appendChild(li);
+      });
+    };
+
+    fillList(usEl, data.usSummary, '요약된 미국 증시·경제 뉴스가 없습니다.');
+    fillList(krEl, data.krSummary, '요약된 국내 주요 뉴스가 없습니다.');
+  }
+
+  function initBriefingUi() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(BRIEF_CACHE_KEY) || 'null');
+      if (cached) renderBriefing(cached);
+    } catch {}
+
+    const bodyEl = document.getElementById('briefingBody');
+    const toggleBtn = document.getElementById('toggleBriefingBtn');
+    const runBtn = document.getElementById('runBriefingBtn');
+    const savedCollapsed = localStorage.getItem(BRIEF_COLLAPSE_KEY);
+    const isCollapsed = savedCollapsed === null ? window.innerWidth <= 640 : savedCollapsed === '1';
+
+    if (bodyEl && toggleBtn) {
+      bodyEl.classList.toggle('collapsed', isCollapsed);
+      toggleBtn.textContent = isCollapsed ? '펼치기' : '접기';
+      toggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
+      toggleBtn.addEventListener('click', () => {
+        const next = !bodyEl.classList.contains('collapsed');
+        bodyEl.classList.toggle('collapsed', next);
+        toggleBtn.textContent = next ? '펼치기' : '접기';
+        toggleBtn.setAttribute('aria-expanded', String(!next));
+        rawSetItem(BRIEF_COLLAPSE_KEY, next ? '1' : '0');
+      });
+    }
+
+    if (runBtn) {
+      runBtn.addEventListener('click', async () => {
+        if (!loadCfg().url) {
+          window.__showTodoToast?.('먼저 ☁️ 시트·캘린더 연동 설정을 입력해 주세요.');
+          return;
+        }
+        runBtn.disabled = true;
+        runBtn.textContent = '요약 중...';
+        const res = await callGas({ action: 'refreshBriefing' });
+        runBtn.disabled = false;
+        runBtn.textContent = '↻ 지금 요약';
+        if (res && res.briefing) {
+          rawSetItem(BRIEF_CACHE_KEY, JSON.stringify(res.briefing));
+          renderBriefing(res.briefing);
+          if (bodyEl && bodyEl.classList.contains('collapsed')) toggleBtn?.click();
+          window.__showTodoToast?.('정오 브리핑이 새로 생성되었습니다.');
+        }
+      });
+    }
+  }
+  initBriefingUi();
 
   async function callGas(payload) {
     const cfg = loadCfg();
@@ -72,6 +163,7 @@
     }
   }
 
+// sync.js - pullFromSheet 함수 전체 교체
   async function pullFromSheet(seedIfEmpty = false) {
     if (syncing || !loadCfg().url || !window.__todoBridge) return;
     if (editVersion > syncedVersion) {
@@ -82,7 +174,12 @@
     const res = await callGas({ action: 'loadTasks' });
     syncing = false;
 
-    if (!res || !Array.isArray(res.tasks)) return;
+    if (!res) return;
+    if (res.briefing) {
+      rawSetItem(BRIEF_CACHE_KEY, JSON.stringify(res.briefing));
+      renderBriefing(res.briefing);
+    }
+    if (!Array.isArray(res.tasks)) return;
     if (editVersion > syncedVersion) {
       await pushToSheet();
       return;

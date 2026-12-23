@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>아이젠하워 매트릭스 &amp; 상태 보드 To-Do</title>
   <link rel="stylesheet" href="./styles.css?v=3" />
-  <script defer src="./app.js?v=4"></script>
-  <script defer src="./sync.js?v=4"></script>
+  <script defer src="./app.js?v=5"></script>
+  <script defer src="./sync.js?v=5"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -60,6 +60,39 @@
       <button type="submit" class="btn-primary submit-btn">+ 추가</button>
     </form>
 
+    <!-- index.html - </form> (#addTaskForm 닫는 태그) 바로 아래, "우선순위 4분면 매트릭스" 위에 추가 -->
+    <section class="briefing-card" id="briefingCard">
+      <div class="briefing-header">
+        <div class="briefing-title-wrap">
+          <span class="briefing-title">☀️ 정오 데일리 브리핑</span>
+          <span class="briefing-time" id="briefingTime">연동 대기</span>
+        </div>
+        <div class="briefing-controls">
+          <button type="button" id="runBriefingBtn" class="icon-btn">↻ 지금 요약</button>
+          <button type="button" id="toggleBriefingBtn" class="icon-btn" aria-expanded="true">접기</button>
+        </div>
+      </div>
+
+      <div class="market-strip" id="marketStrip">
+        <span class="market-chip">시트 연동 후 환율·지수가 표시됩니다</span>
+      </div>
+
+      <div class="briefing-body" id="briefingBody">
+        <div class="briefing-col">
+          <h3>🇺🇸 전날 미 증시 · 경제 3줄</h3>
+          <ul id="usNewsList">
+            <li class="muted-item">매일 낮 12시 자동 업데이트됩니다.</li>
+          </ul>
+        </div>
+        <div class="briefing-col">
+          <h3>🇰🇷 당일 국내 주요 뉴스 3줄</h3>
+          <ul id="krNewsList">
+            <li class="muted-item">우측 상단 '↻ 지금 요약'으로 즉시 생성할 수 있습니다.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    
     <!-- Upper Section: 4-Quadrant Eisenhower Matrix -->
     <div class="section-head">
       <h2>우선순위 4분면 매트릭스</h2>

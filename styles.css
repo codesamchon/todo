@@ -597,3 +597,146 @@ dialog::backdrop {
     padding-left: 0;
   }
 }
+
+/* styles.css - 파일 맨 하단에 추가 (정오 데일리 브리핑 카드) */
+.briefing-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-line);
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.briefing-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.briefing-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.briefing-title {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.briefing-time {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.briefing-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.market-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.market-chip {
+  background: var(--bg-input);
+  border: 1px solid var(--border-line);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.market-chip .m-name {
+  color: var(--ink-muted);
+  font-size: 11.5px;
+}
+
+.market-chip .m-val {
+  font-weight: 600;
+}
+
+.market-chip .m-chg {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.market-chip .m-chg.up {
+  color: var(--danger);
+}
+
+.market-chip .m-chg.down {
+  color: #3B5B7E;
+}
+
+.briefing-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-line);
+}
+
+.briefing-body.collapsed {
+  display: none;
+}
+
+.briefing-col h3 {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--ink-main);
+}
+
+.briefing-col ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.briefing-col li {
+  font-size: 12.8px;
+  line-height: 1.45;
+  padding-left: 11px;
+  position: relative;
+  word-break: keep-all;
+}
+
+.briefing-col li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--ink-muted);
+}
+
+.briefing-col li.muted-item {
+  color: var(--ink-muted);
+}
+
+@media (max-width: 780px) {
+  .briefing-card {
+    padding: 12px 14px;
+  }
+  .market-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .briefing-body {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
