@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>아이젠하워 매트릭스 &amp; 상태 보드 To-Do</title>
-  <link rel="stylesheet" href="./styles.css?v=3" />
-  <script defer src="./app.js?v=5"></script>
-  <script defer src="./sync.js?v=5"></script>
+  <link rel="stylesheet" href="./styles.css?v=6" />
+  <script defer src="./app.js?v=6"></script>
+  <script defer src="./sync.js?v=6"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -60,7 +60,7 @@
       <button type="submit" class="btn-primary submit-btn">+ 추가</button>
     </form>
 
-    <!-- index.html - </form> (#addTaskForm 닫는 태그) 바로 아래, "우선순위 4분면 매트릭스" 위에 추가 -->
+    <!-- Noon Daily Briefing Card -->
     <section class="briefing-card" id="briefingCard">
       <div class="briefing-header">
         <div class="briefing-title-wrap">
@@ -92,7 +92,7 @@
         </div>
       </div>
     </section>
-    
+
     <!-- Upper Section: 4-Quadrant Eisenhower Matrix -->
     <div class="section-head">
       <h2>우선순위 4분면 매트릭스</h2>
@@ -231,7 +231,7 @@
   <dialog id="confirmDeleteModal">
     <div class="modal-form">
       <div class="modal-title">완료 항목 일괄 삭제</div>
-      <p class="modal-desc" id="confirmDeleteDesc">완료(Done) 상태인 모든 항목을 삭제하시겠습니까? 연동된 시트 DB 및 구글 캘린더 일정도 함께 제거됩니다.</p>
+      <p class="modal-desc" id="confirmDeleteDesc">완료(Done) 상태인 모든 항목을 삭제하시겠습니까? 구글 시트에는 tag가 deleted로 변경되어 보관되며, 보조 캘린더 일정만 제거됩니다.</p>
       <div class="modal-actions">
         <button type="button" id="cancelBulkDeleteBtn">취소</button>
         <button type="button" id="confirmBulkDeleteBtn" class="btn-danger-outline">일괄 삭제</button>

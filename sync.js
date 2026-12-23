@@ -1,5 +1,4 @@
 (() => {
- // sync.js - 상단 상수 선언부 교체
   const TASK_STORAGE_KEY = 'eisenhower_todo_tasks_v1';
   const CFG_KEY = 'todo_gas_sync_cfg';
   const BRIEF_CACHE_KEY = 'todo_daily_briefing_v1';
@@ -24,7 +23,6 @@
     badgeEl.className = 'sync-pill' + (state ? ` ${state}` : '');
   }
 
-// sync.js - setBadge 함수 바로 아래에 추가
   function renderBriefing(data) {
     if (!data || typeof data !== 'object') return;
     const timeEl = document.getElementById('briefingTime');
@@ -163,7 +161,6 @@
     }
   }
 
-// sync.js - pullFromSheet 함수 전체 교체
   async function pullFromSheet(seedIfEmpty = false) {
     if (syncing || !loadCfg().url || !window.__todoBridge) return;
     if (editVersion > syncedVersion) {
@@ -186,8 +183,8 @@
     }
 
     lastPullAt = Date.now();
-    const localTasks = window.__todoBridge.getTasks();
-    if (seedIfEmpty && res.tasks.length === 0 && localTasks.length > 0) {
+    const localActive = window.__todoBridge.getTasks().filter((t) => t.tag !== 'deleted');
+    if (seedIfEmpty && res.tasks.length === 0 && !res.hasRows && localActive.length > 0) {
       editVersion++;
       await pushToSheet();
       return;

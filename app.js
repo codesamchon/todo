@@ -26,6 +26,8 @@
     if (!title) return null;
     const status = VALID_STATUSES.includes(raw.status) ? raw.status : 'to do';
     const deadline = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.deadline || '')) ? String(raw.deadline) : '';
+    const rawTag = typeof raw.tag === 'string' ? raw.tag.trim() : '';
+    const tag = rawTag.toLowerCase() === 'deleted' ? 'deleted' : rawTag.slice(0, 32);
     return {
       id: String(raw.id || uid()).slice(0, 64),
       title,
@@ -34,7 +36,8 @@
       status,
       deadline,
       createdAt: Number(raw.createdAt) || Date.now(),
-      calendarEventId: typeof raw.calendarEventId === 'string' ? raw.calendarEventId.trim().slice(0, 256) : ''
+      calendarEventId: typeof raw.calendarEventId === 'string' ? raw.calendarEventId.trim().slice(0, 256) : '',
+      tag
     };
   }
 
@@ -121,7 +124,7 @@
   }
 
   function applyZoneDrop(taskId, zone) {
-    const target = tasks.find((t) => t.id === taskId);
+    const target = tasks.find((t) => t.id === taskId && t.tag !== 'deleted');
     if (!target || !zone) return;
     const zoneType = zone.dataset.zoneType;
     if (zoneType === 'quadrant') {
@@ -316,7 +319,7 @@
     delBtn.className = 'icon-btn del';
     delBtn.textContent = '삭제';
     delBtn.addEventListener('click', () => {
-      tasks = tasks.filter((t) => t.id !== task.id);
+      task.tag = 'deleted';
       saveTasks();
       renderAll();
       showToast('항목이 삭제되었습니다.');
@@ -345,7 +348,8 @@
     const toggleBtn = document.getElementById('toggleDoneBtn');
     toggleBtn.textContent = hideDone ? '완료 항목 보기' : '완료 항목 숨기기';
 
-    const visibleForMatrix = hideDone ? tasks.filter((t) => t.status !== 'done') : tasks;
+    const active = tasks.filter((t) => t.tag !== 'deleted');
+    const visibleForMatrix = hideDone ? active.filter((t) => t.status !== 'done') : active;
 
     const q1 = sortTasksForMatrix(visibleForMatrix.filter((t) => t.urgent && t.important));
     const q2 = sortTasksForMatrix(visibleForMatrix.filter((t) => !t.urgent && t.important));
@@ -362,10 +366,10 @@
     document.querySelector('[data-count-for="q3"]').textContent = q3.length;
     document.querySelector('[data-count-for="q4"]').textContent = q4.length;
 
-    const sTodo = sortTasksForStatus(tasks.filter((t) => t.status === 'to do'));
-    const sDoing = sortTasksForStatus(tasks.filter((t) => t.status === 'doing'));
-    const sDone = hideDone ? [] : sortTasksForStatus(tasks.filter((t) => t.status === 'done'));
-    const sHold = sortTasksForStatus(tasks.filter((t) => t.status === 'on hold'));
+    const sTodo = sortTasksForStatus(active.filter((t) => t.status === 'to do'));
+    const sDoing = sortTasksForStatus(active.filter((t) => t.status === 'doing'));
+    const sDone = hideDone ? [] : sortTasksForStatus(active.filter((t) => t.status === 'done'));
+    const sHold = sortTasksForStatus(active.filter((t) => t.status === 'on hold'));
 
     renderList('list-todo', sTodo, '대기 중인 항목 없음');
     renderList('list-doing', sDoing, '진행 중인 항목 없음');
@@ -374,7 +378,7 @@
 
     document.querySelector('[data-count-for="to do"]').textContent = sTodo.length;
     document.querySelector('[data-count-for="doing"]').textContent = sDoing.length;
-    document.querySelector('[data-count-for="done"]').textContent = tasks.filter((t) => t.status === 'done').length;
+    document.querySelector('[data-count-for="done"]').textContent = active.filter((t) => t.status === 'done').length;
     document.querySelector('[data-count-for="on hold"]').textContent = sHold.length;
   }
 
@@ -419,7 +423,8 @@
       status: VALID_STATUSES.includes(status) ? status : 'to do',
       deadline: deadline || '',
       createdAt: Date.now(),
-      calendarEventId: ''
+      calendarEventId: '',
+      tag: ''
     });
 
     titleInput.value = '';
@@ -431,7 +436,7 @@
 
   const editModal = document.getElementById('editModal');
   function openEditModal(taskId) {
-    const task = tasks.find((t) => t.id === taskId);
+    const task = tasks.find((t) => t.id === taskId && t.tag !== 'deleted');
     if (!task) return;
     document.getElementById('editTaskId').value = task.id;
     document.getElementById('editTitleInput').value = task.title;
@@ -450,7 +455,7 @@
   document.getElementById('editTaskForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const id = document.getElementById('editTaskId').value;
-    const task = tasks.find((t) => t.id === id);
+    const task = tasks.find((t) => t.id === id && t.tag !== 'deleted');
     if (!task) return;
 
     const nextTitle = document.getElementById('editTitleInput').value.trim().slice(0, 120);
@@ -477,25 +482,27 @@
 
   const confirmDeleteModal = document.getElementById('confirmDeleteModal');
   document.getElementById('bulkDeleteDoneBtn').addEventListener('click', () => {
-    const doneCount = tasks.filter((t) => t.status === 'done').length;
+    const doneCount = tasks.filter((t) => t.tag !== 'deleted' && t.status === 'done').length;
     if (doneCount === 0) {
       showToast('삭제할 완료(Done) 항목이 없습니다.');
       return;
     }
     document.getElementById('confirmDeleteDesc').textContent =
-      `완료(Done) 상태인 ${doneCount}개 항목을 모두 삭제하시겠습니까? 연동된 시트 DB 및 구글 캘린더 일정도 함께 제거됩니다.`;
+      `완료(Done) 상태인 ${doneCount}개 항목을 모두 삭제하시겠습니까? 구글 시트에는 tag가 deleted로 변경되어 보관되며, 보조 캘린더 일정만 제거됩니다.`;
     confirmDeleteModal.showModal();
   });
 
   document.getElementById('cancelBulkDeleteBtn').addEventListener('click', () => confirmDeleteModal.close());
   document.getElementById('confirmBulkDeleteBtn').addEventListener('click', () => {
-    tasks = tasks.filter((t) => t.status !== 'done');
+    tasks.forEach((t) => {
+      if (t.tag !== 'deleted' && t.status === 'done') t.tag = 'deleted';
+    });
     confirmDeleteModal.close();
     saveTasks();
     renderAll();
     showToast('완료 항목이 일괄 삭제되었습니다.');
   });
- 
+
   loadState();
   setupDropZones();
   renderAll();

@@ -598,7 +598,7 @@ dialog::backdrop {
   }
 }
 
-/* styles.css - 파일 맨 하단에 추가 (정오 데일리 브리핑 카드) */
+/* Noon Daily Briefing Card */
 .briefing-card {
   background: var(--bg-card);
   border: 1px solid var(--border-line);
