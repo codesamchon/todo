@@ -1,9 +1,11 @@
 (() => {
   const STORAGE_KEY = 'eisenhower_todo_tasks_v1';
   const UI_PREF_KEY = 'eisenhower_todo_ui_pref_v1';
+  const BRIEF_CACHE_KEY = 'todo_daily_briefing_v1';
   const VALID_STATUSES = ['to do', 'doing', 'done', 'on hold'];
 
   let tasks = [];
+  let mailTasks = [];
   let hideDone = false;
   let draggedTaskId = null;
   let toastTimer = null;
@@ -41,6 +43,20 @@
     };
   }
 
+  function sanitizeMailTask(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const title = String(raw.title || '').trim().slice(0, 120);
+    if (!title) return null;
+    const context = String(raw.context || '').trim().slice(0, 140);
+    const deadline = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.deadline || '')) ? String(raw.deadline) : '';
+    return {
+      id: String(raw.id || ('m_' + uid())).slice(0, 64),
+      title,
+      context,
+      deadline
+    };
+  }
+
   function loadState() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -55,6 +71,14 @@
       hideDone = Boolean(pref.hideDone);
     } catch {
       hideDone = false;
+    }
+    try {
+      const brief = JSON.parse(localStorage.getItem(BRIEF_CACHE_KEY) || 'null');
+      if (brief && Array.isArray(brief.mailTasks)) {
+        mailTasks = brief.mailTasks.map(sanitizeMailTask).filter(Boolean).slice(0, 5);
+      }
+    } catch {
+      mailTasks = [];
     }
   }
 
@@ -73,6 +97,10 @@
       tasks = (Array.isArray(remoteList) ? remoteList : []).map(sanitizeTask).filter(Boolean);
       saveTasks(true);
       if (rerender) renderAll();
+    },
+    setMailTasks: (remoteMailList) => {
+      mailTasks = (Array.isArray(remoteMailList) ? remoteMailList : []).map(sanitizeMailTask).filter(Boolean).slice(0, 5);
+      renderMailRecs();
     }
   };
 
@@ -123,9 +151,43 @@
     });
   }
 
+  function promoteMailTask(mailId, urgent, important) {
+    const idx = mailTasks.findIndex((m) => m.id === mailId);
+    if (idx === -1) return false;
+    const [picked] = mailTasks.splice(idx, 1);
+    window.__onDismissMailTask?.(picked.id, true);
+    tasks.push({
+      id: uid(),
+      title: picked.title,
+      urgent: Boolean(urgent),
+      important: Boolean(important),
+      status: 'to do',
+      deadline: picked.deadline || '',
+      createdAt: Date.now(),
+      calendarEventId: '',
+      tag: ''
+    });
+    saveTasks();
+    renderAll();
+    renderMailRecs();
+    showToast('추천 작업이 4분면에 추가되었습니다.');
+    return true;
+  }
+
   function applyZoneDrop(taskId, zone) {
+    if (!taskId || !zone) return;
+    const mailItem = mailTasks.find((m) => m.id === taskId);
+    if (mailItem) {
+      if (zone.dataset.zoneType === 'quadrant') {
+        promoteMailTask(mailItem.id, zone.dataset.urgent === 'true', zone.dataset.important === 'true');
+      } else {
+        showToast('추천 작업은 상단 4분면(Q1~Q4)에 놓아 추가해 주세요.');
+      }
+      return;
+    }
+
     const target = tasks.find((t) => t.id === taskId && t.tag !== 'deleted');
-    if (!target || !zone) return;
+    if (!target) return;
     const zoneType = zone.dataset.zoneType;
     if (zoneType === 'quadrant') {
       const nextUrgent = zone.dataset.urgent === 'true';
@@ -344,6 +406,110 @@
     items.forEach((t) => container.appendChild(createCardElement(t)));
   }
 
+  function createMailRecCard(item) {
+    const card = document.createElement('div');
+    card.className = 'task-card';
+    card.draggable = true;
+    card.dataset.id = item.id;
+
+    card.addEventListener('dragstart', (e) => {
+      draggedTaskId = item.id;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', item.id);
+    });
+
+    card.addEventListener('dragend', () => {
+      draggedTaskId = null;
+      card.classList.remove('dragging');
+      document.querySelectorAll('.drop-zone.drag-over').forEach((z) => z.classList.remove('drag-over'));
+    });
+
+    const top = document.createElement('div');
+    top.className = 'card-top';
+    const grip = createTouchGrip(card, item);
+    const titleEl = document.createElement('div');
+    titleEl.className = 'task-title';
+    titleEl.textContent = item.title;
+    top.append(grip, titleEl);
+    card.appendChild(top);
+
+    if (item.context) {
+      const ctxEl = document.createElement('div');
+      ctxEl.className = 'mail-rec-context';
+      ctxEl.textContent = item.context;
+      card.appendChild(ctxEl);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+    const badges = document.createElement('div');
+    badges.className = 'badges-wrap';
+    const dday = calcDdayInfo(item.deadline);
+    if (dday) {
+      const dTag = document.createElement('span');
+      dTag.className = 'tag' + (dday.cls ? ` ${dday.cls}` : '');
+      dTag.textContent = dday.label;
+      badges.appendChild(dTag);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const promoteSelect = document.createElement('select');
+    promoteSelect.className = 'inline-quadrant';
+    promoteSelect.ariaLabel = '4분면으로 추가';
+    [
+      { v: '', l: '+ 4분면 추가' },
+      { v: 'true|true', l: 'Q1 급함·중요' },
+      { v: 'false|true', l: 'Q2 안급함·중요' },
+      { v: 'true|false', l: 'Q3 급함·안중요' },
+      { v: 'false|false', l: 'Q4 안급함·안중요' }
+    ].forEach(({ v, l }) => {
+      const opt = document.createElement('option');
+      opt.value = v;
+      opt.textContent = l;
+      promoteSelect.appendChild(opt);
+    });
+    promoteSelect.addEventListener('change', () => {
+      if (!promoteSelect.value) return;
+      const [u, i] = promoteSelect.value.split('|');
+      promoteMailTask(item.id, u === 'true', i === 'true');
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'icon-btn del';
+    delBtn.textContent = '삭제';
+    delBtn.addEventListener('click', () => {
+      mailTasks = mailTasks.filter((m) => m.id !== item.id);
+      window.__onDismissMailTask?.(item.id, false);
+      renderMailRecs();
+      showToast('추천 항목이 삭제되었습니다.');
+    });
+
+    actions.append(promoteSelect, delBtn);
+    meta.append(badges, actions);
+    card.appendChild(meta);
+    return card;
+  }
+
+  function renderMailRecs() {
+    const container = document.getElementById('mailRecList');
+    const countEl = document.getElementById('mailRecCount');
+    if (!container) return;
+    if (countEl) countEl.textContent = mailTasks.length;
+    container.innerHTML = '';
+    if (mailTasks.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-hint';
+      empty.textContent = '추천된 메일 작업이 없습니다 (매일 낮 12시 자동 갱신 또는 \'↻ 지금 요약\' 실행)';
+      container.appendChild(empty);
+      return;
+    }
+    mailTasks.forEach((m) => container.appendChild(createMailRecCard(m)));
+  }
+
   function renderAll() {
     const toggleBtn = document.getElementById('toggleDoneBtn');
     toggleBtn.textContent = hideDone ? '완료 항목 보기' : '완료 항목 숨기기';
@@ -506,4 +672,5 @@
   loadState();
   setupDropZones();
   renderAll();
+  renderMailRecs();
 })();

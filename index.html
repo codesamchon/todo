@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>아이젠하워 매트릭스 &amp; 상태 보드 To-Do</title>
-  <link rel="stylesheet" href="./styles.css?v=6" />
-  <script defer src="./app.js?v=6"></script>
-  <script defer src="./sync.js?v=6"></script>
+  <link rel="stylesheet" href="./styles.css?v=7" />
+  <script defer src="./app.js?v=7"></script>
+  <script defer src="./sync.js?v=7"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -142,6 +142,20 @@
           <span class="count-badge" data-count-for="q4">0</span>
         </div>
         <div class="card-list" id="list-q4"></div>
+      </div>
+    </section>
+
+    <!-- Middle Section: Gmail-based AI Task Recommendations -->
+    <section class="mail-rec-panel" id="mailRecSection">
+      <div class="mail-rec-header">
+        <div class="zone-title-group">
+          <span class="zone-title">✉️ 메일 기반 작업 추천</span>
+          <span class="zone-sub">안 읽은 주요 메일 기준 · 4분면으로 드래그하거나 선택해 추가 · 다음 정오 브리핑 시 초기화</span>
+        </div>
+        <span class="count-badge" id="mailRecCount">0</span>
+      </div>
+      <div class="mail-rec-list" id="mailRecList">
+        <div class="empty-hint">추천된 메일 작업이 없습니다 (매일 낮 12시 자동 갱신 또는 '↻ 지금 요약' 실행)</div>
       </div>
     </section>
 

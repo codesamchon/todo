@@ -11,6 +11,9 @@
   let lastPullAt = 0;
   let syncing = false;
 
+  const pendingDismissIds = new Set();
+  let dismissTimer = null;
+
   const loadCfg = () => {
     try { return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; } catch { return {}; }
   };
@@ -22,6 +25,47 @@
     badgeEl.textContent = text;
     badgeEl.className = 'sync-pill' + (state ? ` ${state}` : '');
   }
+
+  function removeMailIdFromCache(mailId) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(BRIEF_CACHE_KEY) || 'null');
+      if (cached && Array.isArray(cached.mailTasks)) {
+        cached.mailTasks = cached.mailTasks.filter((m) => m && m.id !== mailId);
+        rawSetItem(BRIEF_CACHE_KEY, JSON.stringify(cached));
+      }
+    } catch {}
+  }
+
+  async function flushDismissQueue() {
+    if (pendingDismissIds.size === 0 || !loadCfg().url) return;
+    if (syncing) {
+      clearTimeout(dismissTimer);
+      dismissTimer = setTimeout(flushDismissQueue, 350);
+      return;
+    }
+    if (editVersion > syncedVersion) {
+      await pushToSheet();
+      return;
+    }
+    syncing = true;
+    const ids = Array.from(pendingDismissIds);
+    const res = await callGas({ action: 'dismissMailTasks', dismissMailIds: ids });
+    syncing = false;
+    if (res) {
+      ids.forEach((id) => pendingDismissIds.delete(id));
+    }
+  }
+
+  window.__onDismissMailTask = (mailId, viaPromote = false) => {
+    if (!mailId) return;
+    removeMailIdFromCache(mailId);
+    if (!loadCfg().url) return;
+    pendingDismissIds.add(mailId);
+    if (!viaPromote) {
+      clearTimeout(dismissTimer);
+      dismissTimer = setTimeout(flushDismissQueue, 350);
+    }
+  };
 
   function renderBriefing(data) {
     if (!data || typeof data !== 'object') return;
@@ -61,6 +105,10 @@
 
     fillList(usEl, data.usSummary, '요약된 미국 증시·경제 뉴스가 없습니다.');
     fillList(krEl, data.krSummary, '요약된 국내 주요 뉴스가 없습니다.');
+    if (Array.isArray(data.mailTasks)) {
+      const visible = data.mailTasks.filter((m) => m && !pendingDismissIds.has(m.id));
+      window.__todoBridge?.setMailTasks(visible);
+    }
   }
 
   function initBriefingUi() {
@@ -100,10 +148,11 @@
         runBtn.disabled = false;
         runBtn.textContent = '↻ 지금 요약';
         if (res && res.briefing) {
+          pendingDismissIds.clear();
           rawSetItem(BRIEF_CACHE_KEY, JSON.stringify(res.briefing));
           renderBriefing(res.briefing);
           if (bodyEl && bodyEl.classList.contains('collapsed')) toggleBtn?.click();
-          window.__showTodoToast?.('정오 브리핑이 새로 생성되었습니다.');
+          window.__showTodoToast?.('정오 브리핑 및 메일 작업 추천이 갱신되었습니다.');
         }
       });
     }
@@ -146,10 +195,12 @@
     syncing = true;
     const targetVersion = editVersion;
     const snapshot = window.__todoBridge.getTasks();
-    const res = await callGas({ action: 'saveTasks', tasks: snapshot });
+    const dismissBatch = Array.from(pendingDismissIds);
+    const res = await callGas({ action: 'saveTasks', tasks: snapshot, dismissMailIds: dismissBatch });
     syncing = false;
 
     if (res) {
+      dismissBatch.forEach((id) => pendingDismissIds.delete(id));
       syncedVersion = targetVersion;
       lastPullAt = Date.now();
       if (editVersion === targetVersion && Array.isArray(res.tasks)) {
@@ -166,6 +217,9 @@
     if (editVersion > syncedVersion) {
       await pushToSheet();
       return;
+    }
+    if (pendingDismissIds.size > 0) {
+      await flushDismissQueue();
     }
     syncing = true;
     const res = await callGas({ action: 'loadTasks' });
@@ -230,6 +284,7 @@
   document.getElementById('gasClearBtn').addEventListener('click', () => {
     saveCfg({ url: '', token: '' });
     syncedVersion = editVersion;
+    pendingDismissIds.clear();
     setBadge('연동 꺼짐');
     gasModal.close();
     if (window.__showTodoToast) window.__showTodoToast('시트·캘린더 연동이 해제되었습니다.');
@@ -257,8 +312,11 @@
   });
 
   window.addEventListener('online', () => {
-    if (loadCfg().url && editVersion > syncedVersion) {
+    if (!loadCfg().url) return;
+    if (editVersion > syncedVersion) {
       pushToSheet();
+    } else if (pendingDismissIds.size > 0) {
+      flushDismissQueue();
     }
   });
 })();

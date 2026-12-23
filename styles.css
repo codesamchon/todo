@@ -272,6 +272,7 @@ button:hover {
 
 .zone-title-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
 }
@@ -738,5 +739,53 @@ dialog::backdrop {
   .briefing-body {
     grid-template-columns: 1fr;
     gap: 10px;
+  }
+}
+
+/* Gmail-based AI Task Recommendation Panel */
+.mail-rec-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.mail-rec-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mail-rec-list {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.mail-rec-list .empty-hint {
+  grid-column: 1 / -1;
+  padding: 14px 8px;
+}
+
+.mail-rec-context {
+  font-size: 12px;
+  color: var(--ink-muted);
+  padding-left: 24px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .mail-rec-list {
+    grid-template-columns: 1fr;
+  }
+  .mail-rec-context {
+    padding-left: 0;
   }
 }
