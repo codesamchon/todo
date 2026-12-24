@@ -6,6 +6,7 @@
 
   let tasks = [];
   let mailTasks = [];
+  let mailScanMeta = { scannedCount: null, updatedAt: '', error: '' };
   let hideDone = false;
   let draggedTaskId = null;
   let toastTimer = null;
@@ -74,8 +75,15 @@
     }
     try {
       const brief = JSON.parse(localStorage.getItem(BRIEF_CACHE_KEY) || 'null');
-      if (brief && Array.isArray(brief.mailTasks)) {
-        mailTasks = brief.mailTasks.map(sanitizeMailTask).filter(Boolean).slice(0, 5);
+      if (brief && typeof brief === 'object') {
+        if (Array.isArray(brief.mailTasks)) {
+          mailTasks = brief.mailTasks.map(sanitizeMailTask).filter(Boolean).slice(0, 5);
+        }
+        mailScanMeta = {
+          scannedCount: typeof brief.mailScannedCount === 'number' ? brief.mailScannedCount : null,
+          updatedAt: String(brief.updatedAt || ''),
+          error: String(brief.mailScanError || '')
+        };
       }
     } catch {
       mailTasks = [];
@@ -98,8 +106,15 @@
       saveTasks(true);
       if (rerender) renderAll();
     },
-    setMailTasks: (remoteMailList) => {
+    setMailTasks: (remoteMailList, meta = null) => {
       mailTasks = (Array.isArray(remoteMailList) ? remoteMailList : []).map(sanitizeMailTask).filter(Boolean).slice(0, 5);
+      if (meta && typeof meta === 'object') {
+        mailScanMeta = {
+          scannedCount: typeof meta.scannedCount === 'number' ? meta.scannedCount : null,
+          updatedAt: String(meta.updatedAt || ''),
+          error: String(meta.error || '')
+        };
+      }
       renderMailRecs();
     }
   };
@@ -497,13 +512,34 @@
   function renderMailRecs() {
     const container = document.getElementById('mailRecList');
     const countEl = document.getElementById('mailRecCount');
+    const metaEl = document.getElementById('mailRecMeta');
     if (!container) return;
     if (countEl) countEl.textContent = mailTasks.length;
+
+    if (metaEl) {
+      if (mailScanMeta.error) {
+        metaEl.textContent = `⚠️ 메일 조회 확인 필요: ${mailScanMeta.error}`;
+      } else if (typeof mailScanMeta.scannedCount === 'number') {
+        const timePart = mailScanMeta.updatedAt ? ` (${mailScanMeta.updatedAt} 기준)` : '';
+        metaEl.textContent = `최근 3일 안 읽은 메일 ${mailScanMeta.scannedCount}통 확인 · 추천 ${mailTasks.length}건${timePart} · 4분면으로 드래그/선택해 추가`;
+      } else {
+        metaEl.textContent = '최근 3일 안 읽은 메일(광고·소셜 제외) 기준 · 4분면으로 드래그하거나 선택해 추가';
+      }
+    }
+
     container.innerHTML = '';
     if (mailTasks.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty-hint';
-      empty.textContent = '추천된 메일 작업이 없습니다 (매일 낮 12시 자동 갱신 또는 \'↻ 지금 요약\' 실행)';
+      if (mailScanMeta.error) {
+        empty.textContent = `메일 추천을 불러오지 못했습니다 (${mailScanMeta.error}). GAS 권한 승인 및 '배포 관리 → 새 버전' 업데이트 후 '↻ 지금 요약'을 눌러주세요.`;
+      } else if (mailScanMeta.scannedCount === 0) {
+        empty.textContent = '최근 3일간 받은편지함(프로모션·소셜·포럼 제외)에 안 읽은 메일이 0통입니다.';
+      } else if (typeof mailScanMeta.scannedCount === 'number') {
+        empty.textContent = `안 읽은 메일 ${mailScanMeta.scannedCount}통을 확인했으나 추천할 작업·검토 항목이 없습니다.`;
+      } else {
+        empty.textContent = "추천된 메일 작업이 없습니다 (상단 '↻ 지금 요약'을 한 번 실행해 최신 메일을 스캔해 주세요)";
+      }
       container.appendChild(empty);
       return;
     }

@@ -107,7 +107,17 @@
     fillList(krEl, data.krSummary, '요약된 국내 주요 뉴스가 없습니다.');
     if (Array.isArray(data.mailTasks)) {
       const visible = data.mailTasks.filter((m) => m && !pendingDismissIds.has(m.id));
-      window.__todoBridge?.setMailTasks(visible);
+      window.__todoBridge?.setMailTasks(visible, {
+        scannedCount: typeof data.mailScannedCount === 'number' ? data.mailScannedCount : null,
+        updatedAt: data.updatedAt || '',
+        error: data.mailScanError || ''
+      });
+    } else if (data.updatedAt) {
+      window.__todoBridge?.setMailTasks([], {
+        scannedCount: null,
+        updatedAt: data.updatedAt,
+        error: "GAS 새 버전 미배포 또는 이전 브리핑 캐시입니다 ('↻ 지금 요약' 실행 필요)"
+      });
     }
   }
 
