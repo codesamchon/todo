@@ -304,6 +304,86 @@
     return sel;
   }
 
+  function updateMailTaskCacheDeadline(mailId, nextDeadline) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(BRIEF_CACHE_KEY) || 'null');
+      if (cached && Array.isArray(cached.mailTasks)) {
+        const target = cached.mailTasks.find((m) => m && m.id === mailId);
+        if (target) {
+          target.deadline = nextDeadline;
+          localStorage.setItem(BRIEF_CACHE_KEY, JSON.stringify(cached));
+        }
+      }
+    } catch {}
+  }
+
+  function createDateBadgeControl(item, isMailRec = false) {
+    const wrap = document.createElement('span');
+    wrap.className = 'date-badge-wrap';
+    wrap.addEventListener('mousedown', (e) => e.stopPropagation());
+
+    const dday = calcDdayInfo(item.deadline);
+    const labelEl = document.createElement('span');
+    const statusCls = dday && dday.cls && item.status !== 'done' ? ` ${dday.cls}` : '';
+    labelEl.className = 'tag date-tag' + (dday ? statusCls : ' date-empty');
+    labelEl.textContent = dday ? `📅 ${dday.label}` : '+ 기한 설정';
+    labelEl.title = '클릭하여 날짜 설정·변경';
+
+    const input = document.createElement('input');
+    input.type = 'date';
+    input.className = 'date-picker-overlay';
+    input.ariaLabel = '데드라인 날짜 수정';
+    input.value = item.deadline || '';
+
+    input.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (typeof input.showPicker === 'function') {
+        try { input.showPicker(); } catch {}
+      }
+    });
+
+    input.addEventListener('change', () => {
+      const next = /^\d{4}-\d{2}-\d{2}$/.test(input.value) ? input.value : '';
+      if (next === (item.deadline || '')) return;
+      item.deadline = next;
+      if (isMailRec) {
+        updateMailTaskCacheDeadline(item.id, next);
+        renderMailRecs();
+      } else {
+        saveTasks();
+        renderAll();
+      }
+      showToast(next ? `기한이 ${next}로 변경되었습니다.` : '기한이 해제되었습니다.');
+    });
+
+    labelEl.appendChild(input);
+    wrap.appendChild(labelEl);
+
+    if (item.deadline) {
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'date-clear-btn';
+      clearBtn.textContent = '×';
+      clearBtn.title = '기한 지우기';
+      clearBtn.ariaLabel = '기한 지우기';
+      clearBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        item.deadline = '';
+        if (isMailRec) {
+          updateMailTaskCacheDeadline(item.id, '');
+          renderMailRecs();
+        } else {
+          saveTasks();
+          renderAll();
+        }
+        showToast('기한이 해제되었습니다.');
+      });
+      wrap.appendChild(clearBtn);
+    }
+
+    return wrap;
+  }
+
   function createCardElement(task) {
     const card = document.createElement('div');
     card.className = 'task-card' + (task.status === 'done' ? ' is-done' : '');
@@ -350,14 +430,7 @@
 
     const badges = document.createElement('div');
     badges.className = 'badges-wrap';
-
-    const dday = calcDdayInfo(task.deadline);
-    if (dday) {
-      const dTag = document.createElement('span');
-      dTag.className = 'tag' + (dday.cls && task.status !== 'done' ? ` ${dday.cls}` : '');
-      dTag.textContent = dday.label;
-      badges.appendChild(dTag);
-    }
+    badges.appendChild(createDateBadgeControl(task, false));
 
     const actions = document.createElement('div');
     actions.className = 'card-actions';
@@ -460,13 +533,7 @@
     meta.className = 'card-meta';
     const badges = document.createElement('div');
     badges.className = 'badges-wrap';
-    const dday = calcDdayInfo(item.deadline);
-    if (dday) {
-      const dTag = document.createElement('span');
-      dTag.className = 'tag' + (dday.cls ? ` ${dday.cls}` : '');
-      dTag.textContent = dday.label;
-      badges.appendChild(dTag);
-    }
+    badges.appendChild(createDateBadgeControl(item, true));
 
     const actions = document.createElement('div');
     actions.className = 'card-actions';
