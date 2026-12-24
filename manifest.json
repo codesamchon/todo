@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "아이젠하워 4분면 & 상태 보드 To-Do",
+  "short_name": "4분면 To-Do",
+  "description": "우선순위 4분면 · 진행 상태별 보드 · 정오 브리핑 & 메일 작업 추천",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EBE2CC",
+  "theme_color": "#EBE2CC",
+  "icons": [
+    {
+      "src": "./icon.svg?v=11",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg?v=11",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

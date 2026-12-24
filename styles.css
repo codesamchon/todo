@@ -50,13 +50,28 @@ body {
   gap: 14px;
 }
 
-.brand-title h1 {
+.brand-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border-line);
+  flex-shrink: 0;
+  display: block;
+}
+
+.brand-text h1 {
   font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
-.brand-title p {
+.brand-text p {
   font-size: 12.5px;
   color: var(--ink-muted);
   margin-top: 2px;

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#EBE2CC" />
+  
+  <rect x="104" y="104" width="142" height="142" rx="26" fill="#A84638" />
+  <path d="M144 176l21 21 44-46" fill="none" stroke="#F8F4EA" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+  
+  <rect x="266" y="104" width="142" height="142" rx="26" fill="#F8F4EA" stroke="#CFC6B1" stroke-width="8" />
+  <line x1="296" y1="158" x2="378" y2="158" stroke="#2C2923" stroke-width="14" stroke-linecap="round" />
+  <line x1="296" y1="194" x2="354" y2="194" stroke="#B7B09E" stroke-width="14" stroke-linecap="round" />
+  
+  <rect x="104" y="266" width="142" height="142" rx="26" fill="#F8F4EA" stroke="#CFC6B1" stroke-width="8" />
+  <line x1="134" y1="320" x2="216" y2="320" stroke="#2C2923" stroke-width="14" stroke-linecap="round" />
+  <line x1="134" y1="356" x2="192" y2="356" stroke="#B7B09E" stroke-width="14" stroke-linecap="round" />
+  
+  <rect x="266" y="266" width="142" height="142" rx="26" fill="#DED6C1" stroke="#CFC6B1" stroke-width="8" />
+  <line x1="296" y1="338" x2="366" y2="338" stroke="#6E685C" stroke-width="14" stroke-linecap="round" />
+</svg>

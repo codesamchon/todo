@@ -1,20 +1,32 @@
 <!DOCTYPE html>
 <html lang="ko">
+<!-- index.html - <head> 블록 교체 (?v=12 캐시 버전 갱신) -->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#EBE2CC" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="4분면 To-Do" />
   <title>아이젠하워 매트릭스 &amp; 상태 보드 To-Do</title>
-  <link rel="stylesheet" href="./styles.css?v=10" />
-  <script defer src="./app.js?v=10"></script>
-  <script defer src="./sync.js?v=10"></script>
+  <link rel="manifest" href="./manifest.json?v=12" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=12" />
+  <link rel="apple-touch-icon" href="./icon.svg?v=12" />
+  <link rel="stylesheet" href="./styles.css?v=12" />
+  <script defer src="./app.js?v=12"></script>
+  <script defer src="./sync.js?v=12"></script>
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Header -->
     <header class="top-header">
       <div class="brand-title">
-        <h1>Eisenhower Matrix &amp; Status Board</h1>
-        <p>우선순위 4분면 · 진행 상태별 보드 · 구글 시트 DB &amp; 보조 캘린더 양방향 동기화 (PC·모바일)</p>
+        <img src="./icon.svg?v=12" alt="" class="brand-logo" width="40" height="40" />
+        <div class="brand-text">
+          <h1>Eisenhower Matrix &amp; Status Board</h1>
+          <p>우선순위 4분면 · 진행 상태별 보드 · 구글 시트 DB &amp; 보조 캘린더 동기화 (PC·모바일)</p>
+        </div>
       </div>
       <div class="toolbar">
         <button type="button" id="toggleDoneBtn">완료 항목 숨기기</button>
