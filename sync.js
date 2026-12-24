@@ -11,6 +11,39 @@
   let lastPullAt = 0;
   let syncing = false;
 
+  const dirtyDeadlineIds = new Set();
+  let lastKnownDeadlines = null;
+
+  function snapshotDeadlines(taskList) {
+    const map = {};
+    if (Array.isArray(taskList)) {
+      taskList.forEach((t) => {
+        if (t && t.id) map[t.id] = String(t.deadline || '');
+      });
+    }
+    lastKnownDeadlines = map;
+  }
+
+  function recordLocalDeadlineDiff(taskList) {
+    if (!Array.isArray(taskList)) return;
+    if (!lastKnownDeadlines) {
+      snapshotDeadlines(taskList);
+      return;
+    }
+    taskList.forEach((t) => {
+      if (!t || !t.id) return;
+      const cur = String(t.deadline || '');
+      if (!(t.id in lastKnownDeadlines) || lastKnownDeadlines[t.id] !== cur) {
+        dirtyDeadlineIds.add(t.id);
+      }
+      lastKnownDeadlines[t.id] = cur;
+    });
+  }
+
+  if (window.__todoBridge) {
+    snapshotDeadlines(window.__todoBridge.getTasks());
+  }
+
   const pendingDismissIds = new Set();
   let dismissTimer = null;
 
@@ -116,7 +149,7 @@
       window.__todoBridge?.setMailTasks([], {
         scannedCount: null,
         updatedAt: data.updatedAt,
-        error: "GAS 새 버전 미배포 또는 이전 브리핑 캐시입니다 ('↻ 지금 요약' 실행 필요)"
+        error: 'GAS 새 버전 미배포 또는 이전 브리핑 캐시입니다 (\'↻ 지금 요약\' 실행 필요)'
       });
     }
   }
@@ -206,15 +239,23 @@
     const targetVersion = editVersion;
     const snapshot = window.__todoBridge.getTasks();
     const dismissBatch = Array.from(pendingDismissIds);
-    const res = await callGas({ action: 'saveTasks', tasks: snapshot, dismissMailIds: dismissBatch });
+    const dirtyDeadlines = Array.from(dirtyDeadlineIds);
+    const res = await callGas({
+      action: 'saveTasks',
+      tasks: snapshot,
+      dismissMailIds: dismissBatch,
+      dirtyDeadlineIds: dirtyDeadlines
+    });
     syncing = false;
 
     if (res) {
       dismissBatch.forEach((id) => pendingDismissIds.delete(id));
+      dirtyDeadlines.forEach((id) => dirtyDeadlineIds.delete(id));
       syncedVersion = targetVersion;
       lastPullAt = Date.now();
       if (editVersion === targetVersion && Array.isArray(res.tasks)) {
-        window.__todoBridge.applyRemoteTasks(res.tasks, false);
+        snapshotDeadlines(res.tasks);
+        window.__todoBridge.applyRemoteTasks(res.tasks, true);
       } else if (editVersion > syncedVersion) {
         clearTimeout(pushTimer);
         pushTimer = setTimeout(pushToSheet, 300);
@@ -253,6 +294,7 @@
       await pushToSheet();
       return;
     }
+    snapshotDeadlines(res.tasks);
     window.__todoBridge.applyRemoteTasks(res.tasks, true);
   }
 
@@ -261,8 +303,10 @@
     if (key === TASK_STORAGE_KEY) {
       if (window.__skipNextCloudPush) {
         window.__skipNextCloudPush = false;
+        try { snapshotDeadlines(JSON.parse(value)); } catch {}
         return;
       }
+      try { recordLocalDeadlineDiff(JSON.parse(value)); } catch {}
       schedulePush();
     }
   };
@@ -295,6 +339,7 @@
     saveCfg({ url: '', token: '' });
     syncedVersion = editVersion;
     pendingDismissIds.clear();
+    dirtyDeadlineIds.clear();
     setBadge('연동 꺼짐');
     gasModal.close();
     if (window.__showTodoToast) window.__showTodoToast('시트·캘린더 연동이 해제되었습니다.');

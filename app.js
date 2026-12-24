@@ -605,7 +605,7 @@
       } else if (typeof mailScanMeta.scannedCount === 'number') {
         empty.textContent = `안 읽은 메일 ${mailScanMeta.scannedCount}통을 확인했으나 추천할 작업·검토 항목이 없습니다.`;
       } else {
-        empty.textContent = "추천된 메일 작업이 없습니다 (상단 '↻ 지금 요약'을 한 번 실행해 최신 메일을 스캔해 주세요)";
+        empty.textContent = '추천된 메일 작업이 없습니다 (상단 \'↻ 지금 요약\'을 한 번 실행해 최신 메일을 스캔해 주세요)';
       }
       container.appendChild(empty);
       return;

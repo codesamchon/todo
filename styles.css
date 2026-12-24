@@ -790,7 +790,7 @@ dialog::backdrop {
   }
 }
 
-/* 카드 인라인 날짜 수정 */
+/* Card Inline Date Badge Control */
 .date-badge-wrap {
   display: inline-flex;
   align-items: center;
